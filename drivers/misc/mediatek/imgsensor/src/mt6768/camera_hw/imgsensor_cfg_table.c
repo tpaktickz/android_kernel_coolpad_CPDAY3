@@ -642,7 +642,10 @@ struct IMGSENSOR_HW_POWER_SEQ sensor_power_sequence[] = {
 			{RST, Vol_Low, 0},
 			{DOVDD, Vol_1800, 0},
 			{AVDD, Vol_2800, 0},
-			{DVDD, Vol_1000, 0},
+			/* The stock kernel leaves VCAMD off while the front
+			 * camera runs (vcamio and vcama2 only), so do not
+			 * power DVDD on this slot.
+			 */
 			{RST, Vol_High, 5}
 		},
 	},
