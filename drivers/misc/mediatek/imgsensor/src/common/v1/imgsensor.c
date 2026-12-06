@@ -1305,6 +1305,37 @@ static inline int adopt_CAMERA_HW_Control(void *pBuf)
 	return ret;
 } /* adopt_CAMERA_HW_Control */
 
+/*
+ * The prebuilt camera HAL resolves a sensor by the index of the driver in
+ * the sensor list it was generated with, i.e. the user space numbering.
+ * kdSensorList[] follows this kernel's build configuration, so the index it
+ * yields is not comparable with the HAL's list; the HAL would then look up a
+ * different sensor entry and pick the wrong tuning data.  Report the probed
+ * driver back in the HAL's numbering instead.
+ */
+static const char * const imgsensor_hal_sensor_list[] = {
+	"imx091_mipi_raw",
+	"bf2257_mipi_raw",
+	"sp2508_mipi_raw",
+	"s5k2l7_mipi_raw",
+	"gc2375_mipi_raw",
+};
+
+static int imgsensor_hal_drv_index(const char *name)
+{
+	int i;
+
+	if (name == NULL)
+		return -EINVAL;
+
+	for (i = 0; i < ARRAY_SIZE(imgsensor_hal_sensor_list); i++) {
+		if (!strcmp(name, imgsensor_hal_sensor_list[i]))
+			return i;
+	}
+
+	return -ENOENT;
+}
+
 /************************************************************************
  * adopt_CAMERA_HW_FeatureControl
  ************************************************************************/
@@ -1371,9 +1402,13 @@ static inline int adopt_CAMERA_HW_FeatureControl(void *pBuf)
 	case SENSOR_FEATURE_SET_DRIVER:
 	{
 		MINT32 drv_idx;
+		int hal_idx;
 
 		psensor->inst.sensor_idx = pFeatureCtrl->InvokeCamera;
 		drv_idx = imgsensor_set_driver(psensor);
+		hal_idx = imgsensor_hal_drv_index(psensor->inst.psensor_name);
+		if (drv_idx >= 0 && hal_idx >= 0)
+			drv_idx = hal_idx;
 		memcpy(pFeaturePara, &drv_idx, FeatureParaLen);
 
 		break;

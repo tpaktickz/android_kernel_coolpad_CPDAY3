@@ -284,8 +284,19 @@ static void set_dummy(void)
 
 static kal_uint32 return_sensor_id(void)
 {
-	write_cmos_sensor(0xfd, 0x00);
-	return ((read_cmos_sensor(0x02) << 8) | read_cmos_sensor(0x03));
+	kal_uint8 high = 0;
+	kal_uint8 low = 0;
+	int i;
+
+	for (i = 0; i < 5; i++) {
+		write_cmos_sensor(0xfd, 0x00);
+		high = read_cmos_sensor(0x02);
+		low = read_cmos_sensor(0x03);
+		if (high != 0 || low != 0)
+			break;
+		usleep_range(2000, 3000);
+	}
+	return ((high << 8) | low);
 }
 
 static void set_max_framerate(UINT16 framerate, kal_bool min_framelength_en)
